@@ -233,7 +233,11 @@ def test_public_sample_html_links_and_readme_images_resolve():
             if not url.scheme and url.path:
                 assert (guide.parent / unquote(url.path)).resolve().is_file(), (guide, target)
         if guide.parent == ROOT:
-            images = re.findall(r"!\[[^\]]*\]\(([^\s)]+)\)", text)
+            images = [
+                target
+                for target in re.findall(r"!\[[^\]]*\]\(([^\s)]+)\)", text)
+                if not urlsplit(target).scheme
+            ]
             assert images
             for target in images:
                 path = guide.parent / unquote(urlsplit(target).path)
