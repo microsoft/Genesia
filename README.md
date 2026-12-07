@@ -2,6 +2,10 @@
 
 ![Genesia: synthetic Persona research, from product experience to insights](docs/figures/Genesia_banner.svg)
 
+[![CI](https://github.com/microsoft/Genesia/actions/workflows/ci.yml/badge.svg)](https://github.com/microsoft/Genesia/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](pyproject.toml)
+
 ## From What to Build to What Comes Next
 
 **Accelerate research and decisions across the product lifecycle.**
