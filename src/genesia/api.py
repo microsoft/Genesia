@@ -152,38 +152,57 @@ def validate_task(task: TaskSpec, *, network: bool = False) -> dict:
         issues.append(f"Materials: {error}")
     if task.environment.mode == "live" and importlib.util.find_spec("playwright") is None:
         issues.append("Install genesia[live] and run playwright install chromium")
-    if network and task.model.api_key_env and not os.environ.get(task.model.api_key_env):
-        issues.append(f"Model API key environment variable is not set: {task.model.api_key_env}")
+    models_to_check = [task.model]
+    if task.action_model is not None:
+        models_to_check.append(task.action_model)
+    if task.analysis_model is not None:
+        models_to_check.append(task.analysis_model)
+    if network:
+        for spec in models_to_check:
+            if spec.api_key_env and not os.environ.get(spec.api_key_env):
+                issues.append(f"Model API key environment variable is not set: {spec.api_key_env}")
     if network and not issues:
+        checked_endpoints: dict[tuple[str, str | None], list[dict]] = {}
         try:
             with requests.Session() as http:
                 http.trust_env = False
-                response = http.get(
-                    model_catalog_url(task.model),
-                    headers=model_headers(task.model),
-                    timeout=10,
-                    allow_redirects=False,
-                )
-                if response.status_code != 200:
-                    hint = {
-                        401: "Check API credentials and that the key belongs to the configured endpoint.",
-                        403: "Check resource access, model permissions and endpoint restrictions.",
-                        404: "Check the API base URL and support for the OpenAI-compatible /models route.",
-                        429: "Check the provider rate limit or quota before retrying.",
-                    }.get(
-                        response.status_code,
-                        "Check provider availability and OpenAI-compatible /models support.",
-                    )
-                    issues.append(f"Model catalog request failed (HTTP {response.status_code}). {hint}")
-                else:
-                    models = response.json()
-                    if isinstance(models, dict):
-                        models = models.get("value", models.get("models", models.get("data", [])))
-                    if not isinstance(models, list) or any(not isinstance(model, dict) for model in models):
-                        raise ValueError("Invalid model catalog shape")
-                    candidates = [model for model in models if model.get("id") == task.model.model]
+                for spec in models_to_check:
+                    endpoint_key = (model_catalog_url(spec), spec.api_key_env)
+                    if endpoint_key not in checked_endpoints:
+                        response = http.get(
+                            endpoint_key[0],
+                            headers=model_headers(spec),
+                            timeout=10,
+                            allow_redirects=False,
+                        )
+                        if response.status_code != 200:
+                            hint = {
+                                401: "Check API credentials and that the key belongs to the configured endpoint.",
+                                403: "Check resource access, model permissions and endpoint restrictions.",
+                                404: "Check the API base URL and support for the OpenAI-compatible /models route.",
+                                429: "Check the provider rate limit or quota before retrying.",
+                            }.get(
+                                response.status_code,
+                                "Check provider availability and OpenAI-compatible /models support.",
+                            )
+                            issues.append(
+                                f"Model catalog request failed (HTTP {response.status_code}). {hint}"
+                            )
+                            break
+                        models = response.json()
+                        if isinstance(models, dict):
+                            models = models.get("value", models.get("models", models.get("data", [])))
+                        if not isinstance(models, list) or any(
+                            not isinstance(model, dict) for model in models
+                        ):
+                            raise ValueError("Invalid model catalog shape")
+                        checked_endpoints[endpoint_key] = models
+                    candidates = [
+                        model for model in checked_endpoints[endpoint_key] if model.get("id") == spec.model
+                    ]
                     if not candidates:
                         issues.append("Requested model is not available in the configured model catalog")
+                        break
         except requests.Timeout:
             issues.append(
                 "Model catalog request timed out. Check network connectivity and provider availability."
@@ -489,10 +508,19 @@ def run(
             self.delegate = delegate
             self.stage_budget = stage_budget
 
+        @property
+        def supports_chat_turn(self):
+            return callable(getattr(self.delegate, "chat_turn", None))
+
         def complete(self, *args, **kwargs):
             with call_slots:
                 self.stage_budget.check()
                 return self.delegate.complete(*args, **kwargs)
+
+        def chat_turn(self, *args, **kwargs):
+            with call_slots:
+                self.stage_budget.check()
+                return self.delegate.chat_turn(*args, **kwargs)
 
     study_report = {}
     try:
@@ -520,6 +548,11 @@ def run(
             person_gateway = (
                 OpenAICompatibleGateway(task.model, store, active_budget) if own_gateway else gateway
             )
+            person_action_gateway = (
+                OpenAICompatibleGateway(task.action_model, store, active_budget)
+                if own_gateway and task.action_model is not None
+                else None
+            )
             episode_mode = task.environment.mode
             if environment_build is not None:
                 episode_mode = environment_build.level
@@ -538,7 +571,16 @@ def run(
                 candidate_labels=task.environment.candidate_labels,
             )
             agent = PersonaAgent(
-                episode, LimitedGateway(person_gateway, active_budget), store, active_budget, task.study
+                episode,
+                LimitedGateway(person_gateway, active_budget),
+                store,
+                active_budget,
+                task.study,
+                action_gateway=(
+                    LimitedGateway(person_action_gateway, active_budget)
+                    if person_action_gateway is not None
+                    else None
+                ),
             )
             try:
                 budget.check()
@@ -607,6 +649,8 @@ def run(
             finally:
                 if plan:
                     research_budget.release()
+                if person_action_gateway is not None:
+                    person_action_gateway.close()
                 if own_gateway:
                     person_gateway.close()
             return episode, local_responses, local_errors
@@ -619,11 +663,21 @@ def run(
         if not research_only and any(response.valid for response in responses):
             from .insight_report import synthesize_insight_report
 
-            if own_gateway:
-                gateway.budget = scopes.get("analysis", budget)
-            synthesis, analysis_provenance = synthesize_insight_report(
-                task, responses, episodes, gateway, store
-            )
+            analysis_budget = scopes.get("analysis", budget)
+            if own_gateway and task.analysis_model is not None:
+                analysis_gateway = OpenAICompatibleGateway(task.analysis_model, store, analysis_budget)
+                try:
+                    synthesis, analysis_provenance = synthesize_insight_report(
+                        task, responses, episodes, analysis_gateway, store
+                    )
+                finally:
+                    analysis_gateway.close()
+            else:
+                if own_gateway:
+                    gateway.budget = analysis_budget
+                synthesis, analysis_provenance = synthesize_insight_report(
+                    task, responses, episodes, gateway, store
+                )
     except Exception as error:
         errors.append(f"Run stage: {type(error).__name__}: {str(error)[:160]}")
         store.event("stage_failed", error=type(error).__name__)
@@ -758,7 +812,8 @@ def analyze(
     store = EvidenceStore(root)
     budget = BudgetLedger(task.budget)
     own_gateway = gateway is None
-    gateway = gateway or OpenAICompatibleGateway(task.model, store, budget)
+    analysis_spec = task.analysis_model or task.model
+    gateway = gateway or OpenAICompatibleGateway(analysis_spec, store, budget)
     manifest.update(
         run_id=run_id,
         status="running",
@@ -901,31 +956,75 @@ def reanswer(
     )
     write_json(root / "run_manifest.json", manifest)
     store.event("reanswer_started", source_run_id=source_result.run_id)
+    call_slots = BoundedSemaphore(task.execution.max_concurrent_model_calls)
+
+    class LimitedReanswerGateway:
+        def __init__(self, delegate, stage_budget):
+            self.delegate = delegate
+            self.stage_budget = stage_budget
+
+        @property
+        def supports_chat_turn(self):
+            return callable(getattr(self.delegate, "chat_turn", None))
+
+        def complete(self, *args, **kwargs):
+            with call_slots:
+                self.stage_budget.check()
+                return self.delegate.complete(*args, **kwargs)
+
+        def chat_turn(self, *args, **kwargs):
+            with call_slots:
+                self.stage_budget.check()
+                return self.delegate.chat_turn(*args, **kwargs)
+
+    def reanswer_person(source_episode):
+        local_responses, local_errors = [], []
+        episode = source_episode.model_copy(deep=True)
+        episode.phase = "research"
+        research_budget = scopes.get(f"research:{episode.persona.id}", budget)
+        person_gateway = (
+            OpenAICompatibleGateway(task.model, store, research_budget) if own_gateway else gateway
+        )
+        agent = PersonaAgent(
+            episode,
+            LimitedReanswerGateway(person_gateway, research_budget),
+            store,
+            research_budget,
+            task.study,
+        )
+        try:
+            for method in task.methods:
+                research_budget.check()
+                local_responses.append(agent.research(method))
+            episode.phase = "finished"
+            agent.save()
+        except Exception as error:
+            episode.phase = "failed"
+            local_errors.append(f"{episode.persona.id}: {type(error).__name__}: {str(error)[:160]}")
+            agent.save()
+        finally:
+            if f"research:{episode.persona.id}" in scopes:
+                research_budget.release()
+            if own_gateway:
+                person_gateway.close()
+        return episode, local_responses, local_errors
+
     try:
-        for source_episode in source_result.episodes:
-            episode = source_episode.model_copy(deep=True)
-            episode.phase = "research"
-            research_budget = scopes.get(f"research:{episode.persona.id}", budget)
-            person_gateway = (
-                OpenAICompatibleGateway(task.model, store, research_budget) if own_gateway else gateway
-            )
-            agent = PersonaAgent(episode, person_gateway, store, research_budget, task.study)
-            try:
-                for method in task.methods:
-                    research_budget.check()
-                    responses.append(agent.research(method))
-                episode.phase = "finished"
-                agent.save()
-            except Exception as error:
-                episode.phase = "failed"
-                errors.append(f"{episode.persona.id}: {type(error).__name__}: {str(error)[:160]}")
-                agent.save()
-            finally:
-                if f"research:{episode.persona.id}" in scopes:
-                    research_budget.release()
-                if own_gateway:
-                    person_gateway.close()
-            episodes.append(episode)
+        workers = min(task.execution.max_concurrent_personas, len(source_result.episodes))
+        if workers > 1:
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                for episode, person_responses, person_errors in executor.map(
+                    reanswer_person, source_result.episodes
+                ):
+                    episodes.append(episode)
+                    responses.extend(person_responses)
+                    errors.extend(person_errors)
+        else:
+            for source_episode in source_result.episodes:
+                episode, person_responses, person_errors = reanswer_person(source_episode)
+                episodes.append(episode)
+                responses.extend(person_responses)
+                errors.extend(person_errors)
     finally:
         if own_gateway:
             gateway.close()
@@ -1012,6 +1111,7 @@ def prepare(task: TaskSpec, *, gateway: ModelGateway | None = None) -> dict:
         report.update(status="failed", error=type(error).__name__)
         raise
     finally:
+        store.flush()
         report["budget"] = budget.summary()
         write_json(root / "preparation.json", report)
         if own_gateway:

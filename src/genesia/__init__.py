@@ -1,6 +1,7 @@
 """Genesia synthetic research runtime."""
 
 from .api import analyze, load_task, preflight, prepare, reanswer, run
+from .harness import ContextPolicy, HarnessEvent, PersonaExperienceHarness, ToolRegistry, ToolSpec
 from .persona_generation import (
     approve_persona_generation,
     confirm_persona_plan,
@@ -30,10 +31,15 @@ __all__ = [
     "recover_personas",
     "run",
     "CohortPlan",
+    "ContextPolicy",
+    "HarnessEvent",
     "PersonaCohortApproval",
+    "PersonaExperienceHarness",
     "PersonaGenerationManifest",
     "PersonaGenerationRequest",
     "TaskSpec",
+    "ToolRegistry",
+    "ToolSpec",
     "ResearchResult",
 ]
 __version__ = "0.2.0"

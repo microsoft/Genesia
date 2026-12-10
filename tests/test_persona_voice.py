@@ -163,11 +163,18 @@ def test_native_answer_wire_keeps_context_history_contract_and_retry(tmp_path, m
             return {"choices": [{"message": {"content": self.value}}]}
 
     def post(*args, **kwargs):
-        content = kwargs["json"]["messages"][0]["content"]
-        sent.append(content)
+        messages = kwargs["json"]["messages"]
+        sent.append(messages)
         if len(sent) == 1:
             return Response("invalid JSON")
-        contract = content[-1]["text"]
+        last_user = next(
+            msg["content"]
+            for msg in reversed(messages)
+            if msg["role"] == "user"
+            and "OUTPUT FORMAT:"
+            in (msg["content"] if isinstance(msg["content"], str) else msg["content"][-1]["text"])
+        )
+        contract = last_user if isinstance(last_user, str) else last_user[-1]["text"]
         example = json.loads(next(line for line in contract.splitlines() if line.startswith('{"answers"')))
         values = [
             {
@@ -189,34 +196,37 @@ def test_native_answer_wire_keeps_context_history_contract_and_retry(tmp_path, m
     assert len(sent) == 3 and budget.calls == 3
     assert response.answers[1].basis == "skipped"
     assert response.answers[0].reason == "My stated reason."
-    for content in sent:
-        text = content[0]["text"]
-        assert "Original study background" in text and "Personal orientation" in text
-        assert all(value in text for value in person.profile.values())
-        assert "## Role Consistency" in text and "## Continuity During Research" in text
-        assert "not a script or a replacement for the complete profile" in text
-        assert "Provide the requested participant answers" in text
-        assert (
-            "<this person's answer>" in content[-1]["text"]
-            or "<exactly one option: A | B>" in content[-1]["text"]
-        )
-        if kind == "survey":
-            assert text.index("Survey Response Policy") < text.index("Approved synthetic research.")
-            assert "### 4. Survey Consistency" in text and "normally 2-4 sentences" not in text
-        if mode == "survey":
-            assert "questionnaire about a hypothetical idea" in text
-            assert "You have finished trying the product" not in text
-            assert not any(part["type"] == "image_url" for part in content)
-        else:
-            if mode != "live":
-                assert "Original material passage" in "\n".join(
-                    p["text"] for p in content if p["type"] == "text"
-                )
-            assert sum(p["type"] == "image_url" for p in content) == 1
-            assert "You have finished trying the product" in text
-    assert "Return one corrected JSON object." in sent[1][-1]["text"]
-    assert "prior batch answers" in sent[-1][0]["text"]
-    assert "My stated reason." in sent[-1][0]["text"]
+    # First turn carries full role instructions, persona, and interleaved experience images.
+    first_content = sent[0][0]["content"]
+    text = first_content[0]["text"]
+    assert "Original study background" in text and "Personal orientation" in text
+    assert all(value in text for value in person.profile.values())
+    assert "## Role Consistency" in text and "## Continuity During Research" in text
+    assert "not a script or a replacement for the complete profile" in text
+    assert "Provide the requested participant answers" in text
+    assert "<exactly one option: A | B>" in first_content[-1]["text"]
+    if kind == "survey":
+        assert text.index("Survey Response Policy") < text.index("Approved synthetic research.")
+        assert "### 4. Survey Consistency" in text and "normally 2-4 sentences" not in text
+    if mode == "survey":
+        assert "questionnaire about a hypothetical idea" in text
+        assert "You have finished trying the product" not in text
+        assert not any(part["type"] == "image_url" for part in first_content)
+    else:
+        if mode != "live":
+            assert "Original material passage" in "\n".join(
+                p["text"] for p in first_content if p["type"] == "text"
+            )
+        assert sum(p["type"] == "image_url" for p in first_content) == 1
+        assert "You have finished trying the product" in text
+    # Retry runs inside the same multi-turn transcript.
+    assert "Return one corrected JSON object." in sent[1][-1]["content"]
+    # Batch 2 appends only a new user turn while keeping Turn 1 byte-identical for KV cache reuse.
+    assert sent[2][0] == sent[0][0]
+    assert sent[2][1]["role"] == "assistant"
+    assert "My stated reason." in sent[2][1]["content"]
+    assert sent[2][2]["role"] == "user"
+    assert "<this person's answer>" in sent[2][2]["content"]
     assert store.verify()["valid"]
 
 

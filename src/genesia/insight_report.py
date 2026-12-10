@@ -494,7 +494,10 @@ def synthesize_insight_report(task, responses, episodes, gateway, store):
     target = min(ceiling, task.insight.chunk_target_tokens)
     state_lock = RLock()
     worker_state = local()
-    concurrency = task.execution.max_concurrent_model_calls if callable(getattr(gateway, "fork", None)) else 1
+    configured_concurrency = (
+        task.execution.max_concurrent_analysis_calls or task.execution.max_concurrent_model_calls
+    )
+    concurrency = configured_concurrency if callable(getattr(gateway, "fork", None)) else 1
     provenance = {
         "pipeline": "staged_insight_report",
         "strategy": "staged_question_composition",

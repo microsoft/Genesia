@@ -95,6 +95,15 @@ def build_task(args: argparse.Namespace) -> TaskSpec:
         data["model"]["base_url"] = args.base_url
     if args.api_key_env:
         data["model"]["api_key_env"] = args.api_key_env
+    action_model = getattr(args, "action_model", None)
+    action_reasoning_effort = getattr(args, "action_reasoning_effort", None)
+    if action_model or action_reasoning_effort:
+        action_spec = dict(data["model"])
+        if action_model:
+            action_spec["model"] = action_model
+        if action_reasoning_effort:
+            action_spec["reasoning_effort"] = action_reasoning_effort
+        data["action_model"] = action_spec
     if args.language:
         data["insight"]["language"] = args.language
     if args.output_dir:
@@ -124,6 +133,16 @@ def main(argv: list[str] | None = None) -> int:
         "--base-url", default=os.environ.get("OPENAI_BASE_URL"), help="OpenAI-compatible API root"
     )
     parser.add_argument("--api-key-env", help="Environment variable containing the API key")
+    parser.add_argument(
+        "--action-model",
+        default=os.environ.get("GENESIA_ACTION_MODEL"),
+        help="Optional faster model ID for interactive experience actions",
+    )
+    parser.add_argument(
+        "--action-reasoning-effort",
+        choices=("none", "minimal", "low", "medium", "high"),
+        help="Optional reasoning_effort override for interactive experience actions",
+    )
     parser.add_argument(
         "--language", choices=("en", "zh-CN"), help="Report prose language; otherwise keep the task setting"
     )

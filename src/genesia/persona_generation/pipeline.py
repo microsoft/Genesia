@@ -953,6 +953,7 @@ def generate_personas(
             issues.append(f"Display name repair: {name_repair['issue']}")
     quality_errors = quality_report["quality_gates"]["errors"]
     issues.extend(f"Cohort quality gate: {error}" for error in quality_errors)
+    store.flush()
 
     return _write_generation_artifacts(
         root,
