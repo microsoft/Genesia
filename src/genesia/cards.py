@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from .runtime import EvidenceStore, ModelGateway, write_json
 from .schemas import (
     CardBindings,
@@ -207,14 +209,16 @@ def save_cards(cards: list[UICard], store: EvidenceStore) -> None:
     write_json(store.root / "ui_cards.json", cards)
 
 
-def construct_cards(sources: list[dict], gateway: ModelGateway, store: EvidenceStore) -> list[UICard]:
-    cards = []
-    for source in sources:
+def construct_cards(
+    sources: list[dict], gateway: ModelGateway, store: EvidenceStore, *, max_workers: int = 4
+) -> list[UICard]:
+    def describe_source(source: dict, use_fork: bool) -> CardDescription:
         images = [source["id"]] if source["kind"] == "image" else []
         if source["kind"] == "card":
-            description = CardDescription(title=source["name"], description=source["text"])
-        else:
-            description = gateway.complete(
+            return CardDescription(title=source["name"], description=source["text"])
+        worker = gateway.fork() if use_fork else gateway
+        try:
+            description = worker.complete(
                 "ui_card_extract",
                 {
                     "source": source,
@@ -228,19 +232,36 @@ def construct_cards(sources: list[dict], gateway: ModelGateway, store: EvidenceS
             )
             if any(control.status == "verified" for control in description.controls):
                 raise ValueError("Source-only extraction cannot verify live controls")
-        card = UICard(
-            id=f"card-{len(cards) + 1:03d}",
-            title=description.title,
-            description=description.description,
-            controls=description.controls,
-            source_ids=[source["id"]],
-            image_refs=images,
-            sequence=len(cards),
-            timestamp_seconds=source.get("timestamp_seconds"),
-            provenance=source.get("provenance", "supplied"),
-            trace_events=source.get("trace_events", []),
+            return description
+        finally:
+            if use_fork and callable(getattr(worker, "close", None)):
+                worker.close()
+
+    model_sources = [source for source in sources if source["kind"] != "card"]
+    parallel = max_workers > 1 and len(model_sources) > 1 and callable(getattr(gateway, "fork", None))
+    if parallel:
+        with ThreadPoolExecutor(max_workers=min(max_workers, len(model_sources))) as executor:
+            descriptions = list(executor.map(lambda src: describe_source(src, True), sources))
+    else:
+        descriptions = [describe_source(source, False) for source in sources]
+
+    cards = []
+    for index, (source, description) in enumerate(zip(sources, descriptions, strict=True)):
+        images = [source["id"]] if source["kind"] == "image" else []
+        cards.append(
+            UICard(
+                id=f"card-{index + 1:03d}",
+                title=description.title,
+                description=description.description,
+                controls=description.controls,
+                source_ids=[source["id"]],
+                image_refs=images,
+                sequence=index,
+                timestamp_seconds=source.get("timestamp_seconds"),
+                provenance=source.get("provenance", "supplied"),
+                trace_events=source.get("trace_events", []),
+            )
         )
-        cards.append(card)
     save_cards(cards, store)
     return cards
 

@@ -5,10 +5,20 @@ from importlib.resources import files
 from typing import Literal, Union
 from urllib.parse import unquote, urlsplit
 
-from pydantic import Field, create_model
+from pydantic import Field, ValidationError, create_model
 
 from .environments import Environment
-from .runtime import BudgetLedger, EvidenceStore, ModelGateway, StageBudgetExceeded, write_json
+from .harness import ContextPolicy, EventObserver, PersonaExperienceHarness
+from .runtime import (
+    BudgetLedger,
+    EvidenceStore,
+    ModelFailure,
+    ModelGateway,
+    StageBudgetExceeded,
+    research_batch_prompt,
+    research_initial_content,
+    write_json,
+)
 from .schemas import (
     Action,
     Answer,
@@ -518,6 +528,13 @@ def validate_action_choice(
         raise ValueError("Do not repeat the same successful targeted action more than twice")
 
 
+def _supports_chat_turn(gateway) -> bool:
+    flag = getattr(gateway, "supports_chat_turn", None)
+    if flag is not None:
+        return bool(flag)
+    return callable(getattr(gateway, "chat_turn", None))
+
+
 class PersonaAgent:
     def __init__(
         self,
@@ -526,8 +543,15 @@ class PersonaAgent:
         store: EvidenceStore,
         budget: BudgetLedger,
         study: StudySpec | None = None,
+        *,
+        action_gateway: ModelGateway | None = None,
+        context_policy: ContextPolicy | None = None,
+        observers: list[EventObserver] | None = None,
     ):
         self.episode, self.gateway, self.store, self.budget = episode, gateway, store, budget
+        self.action_gateway = action_gateway
+        self.context_policy = context_policy
+        self.observers = list(observers or [])
         self.responses = []
         self.study = study or StudySpec()
 
@@ -590,126 +614,152 @@ class PersonaAgent:
                 SessionIntent,
             )
             self.save()
-            for number in range(1, max_steps + 1):
-                self.budget.check()
-                observation = environment.observe()
-                episode.final_observation = observation
-                previous = episode.steps[-1] if episode.steps else None
-                action_schema = Action
-                action_images = list(
-                    dict.fromkeys(
-                        (previous.observation.image_refs if previous and episode.prototype else [])
-                        + observation.image_refs
-                    )
-                )
-                allowed_actions = (
-                    ["click", "right_click", "type", "select", "press", "scroll", "wait", "stop"]
-                    if episode.mode == "live"
-                    else ["click", "wait", "stop"]
-                )
-                if episode.mode == "live" and getattr(environment, "can_go_back", False):
-                    allowed_actions.append("back")
-                if episode.mode == "live" and getattr(environment, "can_advance", False):
-                    allowed_actions.append("advance")
-                if len(episode.steps) < min_actions_before_stop:
-                    allowed_actions.remove("stop")
-
-                def validate_action(value: Action):
-                    validate_action_choice(
+            exec_gateway = self.action_gateway or self.gateway
+            if _supports_chat_turn(exec_gateway):
+                harness = PersonaExperienceHarness(
+                    episode=episode,
+                    gateway=exec_gateway,
+                    store=self.store,
+                    budget=self.budget,
+                    role_policy=persona_role_policy(),
+                    guardrail=lambda value, allowed, obs, steps: validate_action_choice(
                         value,
-                        allowed_actions,
-                        observation,
-                        episode.steps,
+                        allowed,
+                        obs,
+                        steps,
                         required_url_fragments_before_stop,
-                    )
-
-                action = self.gateway.complete(
-                    "persona_action",
-                    {
-                        "session_id": episode.session_id,
-                        "persona": episode.persona.model_dump(),
-                        "goal": episode.goal,
-                        "intent": episode.intent.model_dump(),
-                        "history": participant_history(episode),
-                        "observation": observation.model_dump(),
-                        "prototype": episode.prototype.model_dump() if episode.prototype else None,
-                        "previous_observation": {
-                            "id": previous.observation.id,
-                            "image_refs": previous.observation.image_refs,
-                        }
-                        if previous
-                        else None,
-                        "allowed_actions": allowed_actions,
-                        "persona_role_policy": persona_role_policy(),
-                        "instruction": "Use the product as this person, not as a tester or UX reviewer. "
-                        "Choose one next action from what you see, your own interest and what happened so far. "
-                        "For exploration, try relevant controls and inspect the result, follow your curiosity "
-                        "and revisit or adjust when useful. Do not mechanically tour every page or fill a "
-                        "click quota. Merely accepting the starting screen is not hands-on experience. "
-                        "Keep intent as a short personal reason for the next action, not a running design "
-                        "evaluation. Leave reflection null; the subsequent interview is separate. "
-                        "Stop when you personally would stop, or explain what prevented exploration. Do not "
-                        "stop because you have enough material for a report. When ready to leave this version, "
-                        "use advance if another version is available; this opens it in a fresh context and "
-                        "does not require repeating the same path. You may abandon for a genuine blocker. "
-                        "Stay within scope. If an option is known unavailable, do not keep probing it. "
-                        "No visible change alone does not establish its cause. Only claim recorded actions; "
-                        "expected_result is an expectation, not proof. Use current target IDs and allowed "
-                        "actions. Scroll uses up/down; scroll and advance omit target_id. Do not repeat the "
-                        "same successful action on the same target more than twice. Write in the task language. "
-                        f"Before stopping, visit URL areas containing all configured fragments: "
-                        f"{required_url_fragments_before_stop or []}. "
-                        "In captured/scenario modes you review supplied materials, not an executing product. "
-                        "Do not claim failed actions succeeded. For press use only Enter/Escape/Tab/Shift+Tab/"
-                        "ArrowDown/ArrowUp/ArrowLeft/ArrowRight/Space. Select uses the visible native option label.",
-                    },
-                    action_schema,
-                    images=action_images,
-                    validate=validate_action,
+                    ),
+                    save_episode=self.save,
+                    context_policy=self.context_policy,
+                    observers=self.observers,
                 )
-                validate_action(action)
-                if previous and action.reflection is not None:
-                    note = ExperienceNote(
-                        step=previous.number,
-                        before_observation_id=previous.observation.id,
-                        after_observation_id=observation.id,
-                        before_evidence_refs=previous.observation.evidence_refs,
-                        after_evidence_refs=observation.evidence_refs,
-                        reflection=action.reflection,
-                    )
-                    episode.experience_notes.append(note)
-                    self.store.json(note, "experience_note", **self.owner)
-                if action.action == "stop":
-                    execution = ExecutionResult(
-                        success=True, message="Persona stopped; no browser action executed"
-                    )
-                else:
-                    try:
-                        execution = environment.act(action)
-                    except ValueError as error:
-                        execution = ExecutionResult(success=False, message=str(error))
-                step = Step(number=number, observation=observation, action=action, result=execution)
-                episode.steps.append(step)
-                if action.action != "stop":
-                    episode.final_observation = None
-                self.store.json(step, "step", **self.owner)
-                self.store.event(
-                    "experience_step",
-                    **self.owner,
-                    step=number,
-                    action=action.action,
-                    success=execution.success,
+                harness.run(
+                    environment,
+                    max_steps,
+                    min_actions_before_stop,
+                    required_url_fragments_before_stop,
                 )
-                self.save()
-                if action.action == "stop":
-                    episode.final_observation = observation
-                    episode.outcome = action.outcome
-                    episode.outcome_basis = "persona_self_report; not independent task validation"
-                    break
             else:
-                episode.final_observation = environment.observe()
-                episode.outcome = "max_steps"
-                episode.outcome_basis = "automation_step_limit"
+                for number in range(1, max_steps + 1):
+                    self.budget.check()
+                    observation = environment.observe()
+                    episode.final_observation = observation
+                    previous = episode.steps[-1] if episode.steps else None
+                    action_schema = Action
+                    action_images = list(
+                        dict.fromkeys(
+                            (previous.observation.image_refs if previous and episode.prototype else [])
+                            + observation.image_refs
+                        )
+                    )
+                    allowed_actions = (
+                        ["click", "right_click", "type", "select", "press", "scroll", "wait", "stop"]
+                        if episode.mode == "live"
+                        else ["click", "wait", "stop"]
+                    )
+                    if episode.mode == "live" and getattr(environment, "can_go_back", False):
+                        allowed_actions.append("back")
+                    if episode.mode == "live" and getattr(environment, "can_advance", False):
+                        allowed_actions.append("advance")
+                    if len(episode.steps) < min_actions_before_stop:
+                        allowed_actions.remove("stop")
+
+                    def validate_action(value: Action):
+                        validate_action_choice(
+                            value,
+                            allowed_actions,
+                            observation,
+                            episode.steps,
+                            required_url_fragments_before_stop,
+                        )
+
+                    action = exec_gateway.complete(
+                        "persona_action",
+                        {
+                            "session_id": episode.session_id,
+                            "persona": episode.persona.model_dump(),
+                            "goal": episode.goal,
+                            "intent": episode.intent.model_dump(),
+                            "history": participant_history(episode),
+                            "observation": observation.model_dump(),
+                            "prototype": episode.prototype.model_dump() if episode.prototype else None,
+                            "previous_observation": {
+                                "id": previous.observation.id,
+                                "image_refs": previous.observation.image_refs,
+                            }
+                            if previous
+                            else None,
+                            "allowed_actions": allowed_actions,
+                            "persona_role_policy": persona_role_policy(),
+                            "instruction": "Use the product as this person, not as a tester or UX reviewer. "
+                            "Choose one next action from what you see, your own interest and what happened so far. "
+                            "For exploration, try relevant controls and inspect the result, follow your curiosity "
+                            "and revisit or adjust when useful. Do not mechanically tour every page or fill a "
+                            "click quota. Merely accepting the starting screen is not hands-on experience. "
+                            "Keep intent as a short personal reason for the next action, not a running design "
+                            "evaluation. Leave reflection null; the subsequent interview is separate. "
+                            "Stop when you personally would stop, or explain what prevented exploration. Do not "
+                            "stop because you have enough material for a report. When ready to leave this version, "
+                            "use advance if another version is available; this opens it in a fresh context and "
+                            "does not require repeating the same path. You may abandon for a genuine blocker. "
+                            "Stay within scope. If an option is known unavailable, do not keep probing it. "
+                            "No visible change alone does not establish its cause. Only claim recorded actions; "
+                            "expected_result is an expectation, not proof. Use current target IDs and allowed "
+                            "actions. Scroll uses up/down; scroll and advance omit target_id. Do not repeat the "
+                            "same successful action on the same target more than twice. Write in the task language. "
+                            f"Before stopping, visit URL areas containing all configured fragments: "
+                            f"{required_url_fragments_before_stop or []}. "
+                            "In captured/scenario modes you review supplied materials, not an executing product. "
+                            "Do not claim failed actions succeeded. For press use only Enter/Escape/Tab/Shift+Tab/"
+                            "ArrowDown/ArrowUp/ArrowLeft/ArrowRight/Space. Select uses the visible native option label.",
+                        },
+                        action_schema,
+                        images=action_images,
+                        validate=validate_action,
+                    )
+                    validate_action(action)
+                    if previous and action.reflection is not None:
+                        note = ExperienceNote(
+                            step=previous.number,
+                            before_observation_id=previous.observation.id,
+                            after_observation_id=observation.id,
+                            before_evidence_refs=previous.observation.evidence_refs,
+                            after_evidence_refs=observation.evidence_refs,
+                            reflection=action.reflection,
+                        )
+                        episode.experience_notes.append(note)
+                        self.store.json(note, "experience_note", **self.owner)
+                    if action.action == "stop":
+                        execution = ExecutionResult(
+                            success=True, message="Persona stopped; no browser action executed"
+                        )
+                    else:
+                        try:
+                            execution = environment.act(action)
+                        except ValueError as error:
+                            execution = ExecutionResult(success=False, message=str(error))
+                    step = Step(number=number, observation=observation, action=action, result=execution)
+                    episode.steps.append(step)
+                    if action.action != "stop":
+                        episode.final_observation = None
+                    self.store.json(step, "step", **self.owner)
+                    self.store.event(
+                        "experience_step",
+                        **self.owner,
+                        step=number,
+                        action=action.action,
+                        success=execution.success,
+                    )
+                    self.save()
+                    if action.action == "stop":
+                        episode.final_observation = observation
+                        episode.outcome = action.outcome
+                        episode.outcome_basis = "persona_self_report; not independent task validation"
+                        break
+                else:
+                    episode.final_observation = environment.observe()
+                    episode.outcome = "max_steps"
+                    episode.outcome_basis = "automation_step_limit"
             episode.phase = "research"
             if hasattr(environment, "coverage"):
                 episode.coverage = environment.coverage()
@@ -782,54 +832,129 @@ class PersonaAgent:
         profile_only = episode.mode == "survey"
         role_policy = answer_role_policy()
         response_policy = survey_answer_policy() if method.kind == "survey" else None
+        interview_messages: list[dict] = []
+        use_multiturn = _supports_chat_turn(self.gateway)
+        attempts = max(1, int(getattr(getattr(self.gateway, "config", None), "attempts", 2)))
+        if hasattr(self.gateway, "delegate"):
+            attempts = max(
+                1, int(getattr(getattr(self.gateway.delegate, "config", None), "attempts", attempts))
+            )
 
         def answer_batch(questions):
             batch_method = method.model_copy(
                 update={"questions": [question.model_copy(update={"ask_if": {}}) for question in questions]}
             )
             batch_number = len(response.batches) + 1
+            schema = answer_schema(batch_method, profile_only=profile_only)
+            contract = answer_output_contract(batch_method)
 
             def validate_batch(value):
                 bind_answer_evidence(value, batch_method, timeline, profile_only=profile_only)
                 validate_answers(value, batch_method, allowed, profile_only=profile_only)
 
-            answers = self.gateway.complete(
-                "persona_research",
-                {
-                    "episode_summary": {
-                        "session_id": episode.session_id,
-                        "persona": episode.persona.model_dump(),
-                        "goal": episode.goal,
-                        "intent": episode.intent.model_dump() if episode.intent else None,
-                        "outcome": episode.outcome,
-                        "outcome_basis": episode.outcome_basis,
-                        "prototype": episode.prototype.model_dump() if episode.prototype else None,
-                    },
-                    "experience_timeline": timeline,
-                    "method": {
-                        "id": batch_method.id,
-                        "kind": batch_method.kind,
-                        "questions": [participant_question(question) for question in batch_method.questions],
-                    },
-                    "evidence_selection": evidence_selection,
-                    "prior_batch_answers": [answer.model_dump() for answer in response.answers],
-                    "prior_followups": response.followups,
-                    "prior_own_responses": self.responses,
-                    "persona_role_policy": role_policy,
-                    "survey_response_policy": response_policy,
-                    "instruction": (
-                        profile_survey_instruction()
-                        if profile_only
-                        else default_interview_instruction()
-                        if method.kind == "interview"
-                        else research_instruction() + "\n\n" + answer_voice_instruction()
-                    ),
+            method_payload = {
+                "id": batch_method.id,
+                "kind": batch_method.kind,
+                "questions": [participant_question(question) for question in batch_method.questions],
+            }
+            payload = {
+                "episode_summary": {
+                    "session_id": episode.session_id,
+                    "persona": episode.persona.model_dump(),
+                    "goal": episode.goal,
+                    "intent": episode.intent.model_dump() if episode.intent else None,
+                    "outcome": episode.outcome,
+                    "outcome_basis": episode.outcome_basis,
+                    "prototype": episode.prototype.model_dump() if episode.prototype else None,
                 },
-                answer_schema(batch_method, profile_only=profile_only),
-                interleave_key="experience_timeline",
-                output_contract=answer_output_contract(batch_method),
-                validate=validate_batch,
-            )
+                "experience_timeline": timeline,
+                "method": method_payload,
+                "evidence_selection": evidence_selection,
+                "prior_batch_answers": [answer.model_dump() for answer in response.answers],
+                "prior_followups": response.followups,
+                "prior_own_responses": self.responses,
+                "persona_role_policy": role_policy,
+                "survey_response_policy": response_policy,
+                "instruction": (
+                    profile_survey_instruction()
+                    if profile_only
+                    else default_interview_instruction()
+                    if method.kind == "interview"
+                    else research_instruction() + "\n\n" + answer_voice_instruction()
+                ),
+            }
+
+            if use_multiturn:
+                if not interview_messages:
+                    first_content = research_initial_content(
+                        payload,
+                        schema,
+                        interleave_key="experience_timeline",
+                        output_contract=contract,
+                    )
+                    base_turn: dict = {"role": "user", "content": first_content}
+                else:
+                    # Append only the new question batch; prior experience images and earlier answers
+                    # remain untouched in the conversation prefix for near-100% KV cache reuse.
+                    base_turn = {
+                        "role": "user",
+                        "content": research_batch_prompt(
+                            {"method": method_payload},
+                            schema,
+                            output_contract=contract,
+                        ),
+                    }
+                working = [*interview_messages, base_turn]
+                answers = None
+                accepted_text = ""
+                for attempt in range(1, attempts + 1):
+                    turn = self.gateway.chat_turn("persona_research", working)
+                    raw_text = turn.content.strip()
+                    clean_text = raw_text
+                    if clean_text.startswith("```") and clean_text.endswith("```"):
+                        clean_text = clean_text.split("\n", 1)[1].rsplit("```", 1)[0]
+                    try:
+                        parsed = schema.model_validate_json(clean_text)
+                        validate_batch(parsed)
+                        answers = parsed
+                        accepted_text = clean_text
+                        break
+                    except (ValidationError, ValueError) as error:
+                        detail = (
+                            str(error.errors(include_input=False, include_url=False))[:800]
+                            if isinstance(error, ValidationError)
+                            else str(error)[:800]
+                        )
+                        self.store.event(
+                            "model_invalid",
+                            purpose="persona_research",
+                            attempt=attempt,
+                            error=type(error).__name__,
+                            validation_detail=detail,
+                        )
+                        if attempt == attempts:
+                            raise ModelFailure(
+                                f"persona_research: response invalid after {attempts} attempts"
+                            ) from error
+                        working.append({"role": "assistant", "content": raw_text})
+                        working.append(
+                            {
+                                "role": "user",
+                                "content": f"Previous attempt failed validation: {detail}. Return one corrected JSON object.",
+                            }
+                        )
+                assert answers is not None
+                interview_messages.append(base_turn)
+                interview_messages.append({"role": "assistant", "content": accepted_text})
+            else:
+                answers = self.gateway.complete(
+                    "persona_research",
+                    payload,
+                    schema,
+                    interleave_key="experience_timeline",
+                    output_contract=contract,
+                    validate=validate_batch,
+                )
             batch_ref = self.store.json(
                 {
                     "method": method.id,

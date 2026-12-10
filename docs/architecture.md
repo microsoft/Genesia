@@ -13,11 +13,23 @@ then builds the environment and reviews readiness/fidelity, while `run` proceeds
 to Persona experience and research.
 
 `api.py` provides deterministic lifecycle orchestration; `agents.py` handles
-Persona decisions and post-experience research answers; `environments.py`
-handles bounded material reading, model-assisted environment-graph construction
-and deterministic recorded-state transitions; `live.py` manages Playwright
-resources and browser restrictions; `runtime.py` handles OpenAI-compatible calls,
-budget reservations, immutable artifact contents and mutable run checkpoints.
+Persona decisions and post-experience research answers; `harness.py` implements
+the native multi-turn tool-calling experience loop (immutable prompt-cache
+prefix, sliding screenshot window, declarative `ToolRegistry`, guardrails, and
+read-only lifecycle events); `environments.py` handles bounded material reading,
+model-assisted environment-graph construction and deterministic recorded-state
+transitions; `live.py` manages Playwright resources, dual-track Set-of-Mark
+grounding screenshots vs clean evidence frames, and browser restrictions;
+`runtime.py` handles OpenAI-compatible `complete` and `chat_turn` calls (with
+prompt/cached token accounting and optional `reasoning_effort`), budget
+reservations, immutable artifact contents and mutable run checkpoints.
+`TaskSpec.action_model` optionally routes interactive experience turns to a
+faster model while keeping session intent, interviews, and insight synthesis on
+the primary `model`, and `TaskSpec.analysis_model` /
+`ExecutionSpec.max_concurrent_analysis_calls` optionally configure insight
+synthesis separately. `EvidenceStore` appends O(1) WAL entries to
+`evidence.jsonl` during active execution and atomically materializes
+`evidence.json` on `flush()` / `verify()`.
 `persona_generation/` (submodules: plan, cohort, candidates, prompts, budget,
 concurrency, checkpoint, pipeline) and `cli_personas.py` provide independent,
 pre-study Cohort Plans, confirmation, generation and validation.
@@ -27,9 +39,12 @@ the public versioned contracts.
 
 Code enforces the research gate. Environment construction and action prompts
 do not receive research questions. The research stage continues with the same
-Agent object and session ID rather than resampling the Persona. The system does
-not rely on the model provider to retain conversational memory: each request
-carries the identity and evidence context it needs.
+Agent object and session ID rather than resampling the Persona. During the
+experience stage, `PersonaExperienceHarness` maintains a multi-turn OpenAI-compatible
+tool-calling transcript with an immutable `system` and initial `session_context`
+prefix so providers can reuse prompt caches across steps while `ContextPolicy`
+bounds active screenshot history; post-experience research requests remain
+explicitly grounded in verified episode timelines and clean evidence frames.
 
 Input type, interaction mode and research method are independent. Ordinary users
 can supply raw documents, images/Figma, video/recordings, a Live URL or a

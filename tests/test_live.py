@@ -360,6 +360,52 @@ class BrowserModel(ScriptedModel):
         return super().complete(purpose, payload, schema, **kwargs)
 
 
+def test_live_dual_track_annotated_screenshot_and_clean_evidence(tmp_path, prototype):
+    store = EvidenceStore(tmp_path / "evidence")
+    environment = LiveEnvironment(EnvironmentSpec(mode="live", start_url=prototype), store, {})
+    try:
+        observation = environment.observe()
+        clean_ref = observation.image_refs[0]
+        model_ref = environment.model_image_refs(observation)[0]
+        assert clean_ref != model_ref
+        assert store.refs[clean_ref].kind == "frame"
+        assert store.refs[model_ref].kind == "annotated_frame"
+        assert store.refs[clean_ref].sha256 != store.refs[model_ref].sha256
+        assert environment.page.locator("[data-genesia-mark]").count() == 0
+        assert store.verify()["valid"]
+    finally:
+        environment.close()
+
+
+def test_live_discovers_pointer_cards_and_prioritizes_main_controls_over_100_links(tmp_path, prototype):
+    store = EvidenceStore(tmp_path / "evidence")
+    environment = LiveEnvironment(EnvironmentSpec(mode="live", start_url=prototype), store, {})
+    try:
+        links = "".join(
+            f'<a href="#item-{i}" style="display:inline-block;width:30px;height:14px;font-size:10px">L{i}</a>'
+            for i in range(110)
+        )
+        environment.page.set_content(
+            f"""<!doctype html><html><body style="margin:0">
+            <nav style="height:60px;overflow:hidden">{links}</nav>
+            <main style="padding:120px 240px">
+                <div id="card" style="cursor:pointer;padding:12px;border:1px solid #ccc"
+                     onclick="this.textContent='Card opened'">Clickable task card</div>
+                <button id="cta" style="margin-top:16px">Primary CTA</button>
+            </main></body></html>"""
+        )
+        observation = environment.observe()
+        names = {target.name for target in observation.targets}
+        assert len(observation.targets) == 100
+        assert "Primary CTA" in names
+        assert "Clickable task card" in names
+        card_target = next(target for target in observation.targets if target.name == "Clickable task card")
+        assert environment.act(Action(action="click", target_id=card_target.id, intent="Open card")).success
+        assert environment.page.locator("#card").inner_text() == "Card opened"
+    finally:
+        environment.close()
+
+
 def test_three_personas_live_isolation(tmp_path, prototype):
     task = task_fixture(tmp_path)
     task.environment = EnvironmentSpec(mode="live", start_url=prototype, max_steps=3)

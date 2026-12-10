@@ -6,6 +6,8 @@ from .environments import authorize
 from .runtime import EvidenceStore
 from .schemas import EnvironmentSpec, ExecutionResult, Observation, Target
 
+_OBSERVE_SCRIPT = files("genesia").joinpath("resources/observe.js").read_text("utf-8")
+
 
 def model_visible_text(text: str) -> str:
     def is_private_use(character: str) -> bool:
@@ -35,6 +37,8 @@ class LiveEnvironment:
         self.store, self.owner, self.sequence = store, owner, 0
         self.spec = spec
         self.latest = None
+        self._latest_model_image_ref: str | None = None
+        self._cdp_session = None
         self.screenshot_width = spec.screenshot_width
         self.screenshot_quality = spec.screenshot_quality
         self.handoff_urls = list(spec.handoff_urls)
@@ -49,7 +53,21 @@ class LiveEnvironment:
             self.close()
             raise
 
+    def _detach_cdp(self):
+        if self._cdp_session is not None:
+            try:
+                self._cdp_session.detach()
+            except Exception:
+                pass
+            self._cdp_session = None
+
+    def _cdp(self):
+        if self._cdp_session is None:
+            self._cdp_session = self.context.new_cdp_session(self.page)
+        return self._cdp_session
+
     def _open_stage(self, url):
+        self._detach_cdp()
         self.context = self.browser.new_context(
             viewport={"width": self.spec.width, "height": self.spec.height},
             accept_downloads=False,
@@ -78,44 +96,42 @@ class LiveEnvironment:
         return bool(previous_url and origin(previous_url) == self.allowed_origin)
 
     def _previous_history_url(self):
-        session = self.context.new_cdp_session(self.page)
-        try:
-            history = session.send("Page.getNavigationHistory")
-            index = history["currentIndex"]
-            return history["entries"][index - 1]["url"] if index > 0 else None
-        finally:
-            session.detach()
+        history = self._cdp().send("Page.getNavigationHistory")
+        index = history["currentIndex"]
+        return history["entries"][index - 1]["url"] if index > 0 else None
 
     def _screenshot(self):
         if not self.screenshot_width or self.screenshot_width == self.page.viewport_size["width"]:
             return self.page.screenshot(type="jpeg", quality=self.screenshot_quality, animations="disabled")
         viewport = self.page.viewport_size
         scale = self.screenshot_width / viewport["width"]
-        session = self.context.new_cdp_session(self.page)
-        try:
-            result = session.send(
-                "Page.captureScreenshot",
-                {
-                    "format": "jpeg",
-                    "quality": self.screenshot_quality,
-                    "fromSurface": True,
-                    "captureBeyondViewport": False,
-                    "clip": {
-                        "x": 0,
-                        "y": 0,
-                        "width": viewport["width"],
-                        "height": viewport["height"],
-                        "scale": scale,
-                    },
+        result = self._cdp().send(
+            "Page.captureScreenshot",
+            {
+                "format": "jpeg",
+                "quality": self.screenshot_quality,
+                "fromSurface": True,
+                "captureBeyondViewport": False,
+                "clip": {
+                    "x": 0,
+                    "y": 0,
+                    "width": viewport["width"],
+                    "height": viewport["height"],
+                    "scale": scale,
                 },
-            )
-            return base64.b64decode(result["data"])
-        finally:
-            session.detach()
+            },
+        )
+        return base64.b64decode(result["data"])
+
+    def model_image_refs(self, observation: Observation) -> list[str]:
+        """Return Set-of-Mark annotated screenshot for interactive grounding while keeping evidence frames clean."""
+        if self.latest and observation.id == self.latest.id and self._latest_model_image_ref:
+            return [self._latest_model_image_ref]
+        return list(observation.image_refs)
 
     def observe(self):
         self.sequence += 1
-        targets = self.page.evaluate(files("genesia").joinpath("resources/observe.js").read_text("utf-8"))
+        targets = self.page.evaluate(_OBSERVE_SCRIPT)
         visible = self.page.evaluate(
             r"""() => {
                 const text = [];
@@ -167,6 +183,11 @@ class LiveEnvironment:
                 };
             }"""
         )
+        # Capture Set-of-Mark frame before removing overlays so interactive grounding sees pp-N labels
+        # while stored observation evidence remains unannotated for interviews and reports.
+        annotated = (
+            self.store.put(self._screenshot(), "annotated_frame", ".jpg", **self.owner) if targets else None
+        )
         self.page.evaluate(
             "() => document.querySelectorAll('[data-genesia-mark]').forEach(node => node.remove())"
         )
@@ -182,6 +203,7 @@ class LiveEnvironment:
             target["name"] = model_visible_text(target["name"]).replace("\n", " ") or "Unlabeled control"
             target["description"] = model_visible_text(target.get("description", "")).replace("\n", " ")
         image = self.store.put(self._screenshot(), "frame", ".jpg", **self.owner)
+        self._latest_model_image_ref = annotated or image
         observation = Observation(
             id=f"o{self.sequence}",
             mode="live",
@@ -310,6 +332,7 @@ class LiveEnvironment:
                 if not self.can_advance:
                     return ExecutionResult(success=False, message="No later live stage is available")
                 next_url = self.handoff_urls[self.handoff_index]
+                self._detach_cdp()
                 self.context.close()
                 self._open_stage(next_url)
                 self.handoff_index += 1
@@ -335,6 +358,7 @@ class LiveEnvironment:
 
     def close(self):
         try:
+            self._detach_cdp()
             if self.browser:
                 self.browser.close()
         finally:

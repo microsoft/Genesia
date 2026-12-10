@@ -642,6 +642,7 @@ class ModelSpec(Contract):
     timeout_seconds: int = Field(default=120, ge=1, le=600)
     max_tokens: int = Field(default=4096, ge=128, le=16384)
     temperature: float | None = Field(default=None, ge=0, le=2)
+    reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
     token_limit_field: Literal["max_completion_tokens", "max_tokens"] = "max_completion_tokens"
     attempts: int = Field(default=2, ge=1, le=3)
 
@@ -686,6 +687,7 @@ class BudgetSpec(Contract):
 class ExecutionSpec(Contract):
     max_concurrent_personas: int = Field(default=1, ge=1, le=32)
     max_concurrent_model_calls: int = Field(default=4, ge=1, le=32)
+    max_concurrent_analysis_calls: int | None = Field(default=None, ge=1, le=32)
 
 
 class InsightSpec(Contract):
@@ -704,6 +706,8 @@ class TaskSpec(Contract):
     environment: EnvironmentSpec
     methods: list[MethodSpec] = Field(min_length=1)
     model: ModelSpec
+    action_model: ModelSpec | None = None
+    analysis_model: ModelSpec | None = None
     permissions: Permissions = Field(default_factory=Permissions)
     budget: BudgetSpec = Field(default_factory=BudgetSpec)
     output_dir: str = "runs"
