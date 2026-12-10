@@ -11,21 +11,18 @@ evidence-linked research report. This case uses Genesia's public SDK.
 
 ## See the results
 
-The included sample has **20 Personas, 400 answers and 340 recorded steps**.
+The included sample has **20 Personas, 400 answers and 436 recorded steps**.
 The main tradeoff is focused reading versus a board-level overview:
-14 Personas preferred A, 4 preferred B, and 2 had no meaningful preference.
+12 Personas preferred A and 8 preferred B.
 These are descriptive synthetic results, not a causal A/B effect or population estimate.
 
 - [Sample overview](sample/README.md).
-- Native report: [English translation](report-en.md) / [archival Chinese original](sample/report.md) / [archival HTML report](sample/report.html).
+- Native report: [Markdown report](sample/report.md) / [HTML report](sample/report.html) / [Standalone report](sample/standalone-report.html).
 - [All twenty journey GIFs](sample/index.html) / [one complete journey](sample/journeys/p01-paired.gif).
 
-The current native report uses a new `gpt-6.1-sol`, temperature-1 interview over
-the same saved journeys. The complete English report translation is linked above
-and lives beside this guide; it is not new findings or reanalysis. The Chinese
-native report, preference data and all twenty journey GIFs remain unchanged apart
-from removing obsolete historical-report references. Updated publication hashes
-are recorded in the manifest. New runs default to English.
+The published sample comes from one completed end-to-end 20-Persona run using
+Genesia's native multi-turn tool-calling harness, with zero failed actions and
+updated SHA-256 publication hashes recorded in the manifest. New runs default to English.
 Study status, source hashes and publication scope are in the [sample provenance](sample/README.md#study-provenance).
 
 ## Run the bundled case
