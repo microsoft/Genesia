@@ -19,6 +19,8 @@ so teams can explore, learn and revisit decisions as their product evolves.
 
 [Quick start](#quick-start) · [See an example](#see-an-example) · [Workflow guides](#choose-your-workflow)
 
+https://github.com/user-attachments/assets/2c5914e7-b457-413d-8e0f-ae9f0bd88ea7
+
 ## Why Genesia?
 
 - **Accelerate More Than the Build.** AI agents speed up building, but discovering needs and validating ideas still take time. Genesia automates Persona sessions and analysis to accelerate research and decisions across the product lifecycle.
@@ -41,11 +43,11 @@ See [Architecture and evidence](docs/architecture.md) for implementation details
 
 ## See an Example
 
-The Dayline comparison shows one saved study: **20 synthetic Personas, 400 answers and 340 steps** across two prototype designs.
+The Dayline comparison shows one saved study: **20 synthetic Personas, 400 answers and 436 steps** across two prototype designs.
 
 - [Read the English overview](use_cases/Live%20Prototype%20Comparison/sample/README.md).
 - [Watch one complete A-to-B journey](use_cases/Live%20Prototype%20Comparison/sample/journeys/p01-paired.gif).
-- Read the native report: [English translation](use_cases/Live%20Prototype%20Comparison/report-en.md) · [Chinese original](use_cases/Live%20Prototype%20Comparison/sample/report.md).
+- Read the native report: [Markdown report](use_cases/Live%20Prototype%20Comparison/sample/report.md) · [HTML report](use_cases/Live%20Prototype%20Comparison/sample/report.html) · [Standalone report](use_cases/Live%20Prototype%20Comparison/sample/standalone-report.html).
 - [Run the complete A/B case locally](use_cases/Live%20Prototype%20Comparison/README.md#run-the-bundled-case): let Persona Agents operate the bundled prototype, answer the comparison questions, and generate a new insight report using your model.
 
 These are simulated sessions, not human-participant recordings. Open downloaded HTML reports locally; GitHub does not execute them.

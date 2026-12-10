@@ -1,111 +1,131 @@
 {
-  "version_label_notice": "Public display aliases: Design A is source Design B; Design B is source Design D. Version labels in prose, quotations and question IDs are relabeled for readability only. The original study, participant order, answers, decisions and counts are unchanged.",
+  "version_label_notice": "Public display aliases: Design A corresponds to route /?design=b&research=1; Design B corresponds to route /?design=d&research=1. The study, participant order, answers, decisions and counts are recorded directly from the completed run.",
   "counts": {
-    "Design A": 14,
-    "Design B": 4,
-    "No meaningful preference": 2,
+    "Design A": 12,
+    "Design B": 8,
+    "No meaningful preference": 0,
     "Insufficient experience": 0
   },
   "answers": [
     {
       "participant": "P01",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I preferred the roomier task view for careful reading. Moving between the feedback, context and result kept me oriented. B’s board was useful, but I would rather give more space to the document I am reviewing."
+      "reason": "I would choose A because reading the draft carefully mattered more to me than keeping the board visible. Its wider document area suited that better than B’s narrow detail pane. I would still want B’s roomier feedback box."
     },
     {
       "participant": "P02",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I preferred its wider reading area and the decision panel beside the content. I am willing to scroll before deciding, but I would rather give that space to the document than keep the whole board visible."
+      "reason": "I preferred its roomier document view for reviewing text carefully. B's moving cards helped me follow status, but I would rather give that space to the draft while reading."
     },
     {
       "participant": "P03",
+      "question_id": "x_preference",
       "value": "Design B",
-      "reason": "I could quickly see what needed my decision and watch the board update after confirming scope and accepting the document. That suits checking work between dispatch updates. I would accept the extra scrolling to review details, though the open panel squeezed the cards."
+      "reason": "I could quickly separate what needed me from what was already moving. That suits checking dispatch work between updates, though opening details squeezed the board and cut off some card text."
     },
     {
       "participant": "P04",
+      "question_id": "x_preference",
       "value": "Design B",
-      "reason": "I’d choose B because seeing what needs my input separately from continuing and handled work suits my follow-up routine. I’d accept some scrolling to check the details, though I’d want more reading space."
+      "reason": "I preferred seeing work needing my decision, ongoing work, and handled items together. That fits how I’d follow outstanding exceptions. I’d accept the extra scrolling for now, though I’d want more reading space for detailed financial evidence."
     },
     {
       "participant": "P05",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I preferred having more room to read while keeping the task list visible. B’s progress columns were helpful, but checking the information matters more to me than seeing every stage at once."
+      "reason": "I preferred its list beside the larger task area. B gave me a useful overview, but checking the actual wording is more important to me than keeping all three columns visible."
     },
     {
       "participant": "P06",
-      "value": "Design A",
-      "reason": "I preferred its list-and-details layout for reviewing work. I could keep the selected update visible while checking the message and authorization details. B’s status movement was useful, but its narrowed board was less comfortable to scan."
+      "question_id": "x_preference",
+      "value": "Design B",
+      "reason": "I preferred seeing what needed my attention separately from work underway. Watching the review card change status helped me understand where things stood without reconstructing the conversation. I would want more space for reading, though."
     },
     {
       "participant": "P07",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I preferred having the content and decision panel alongside each other while reviewing. Reading the weekly update, checking its destination, and then seeing authorization separately from the simulated receipt suited the control I want over communications. I did not try that review process in B."
+      "reason": "I would choose A for the larger reading area alongside the task list. Reviewing wording carefully is central to what I need, so that outweighs B’s clearer progress overview."
     },
     {
       "participant": "P08",
-      "value": "Design A",
-      "reason": "I preferred having more room for the content and a separate, clear decision panel. B gave me a useful overview, but checking the actual wording matters more to me than keeping the whole board beside it. Scrolling before approving the sample update was a reasonable extra step."
+      "question_id": "x_preference",
+      "value": "Design B",
+      "reason": "I’d choose B because the board made it quick to see where my attention was needed. Following the document out for changes and back for review suited what I wanted to check, though I’d want more reading space."
     },
     {
       "participant": "P09",
+      "question_id": "x_preference",
       "value": "Design B",
-      "reason": "I preferred keeping the status board visible during review and seeing the accepted task move to Handled. That suits my short batches of review work. I’d want more reading width for longer documents."
+      "reason": "I liked keeping the board visible while reviewing. Seeing the piece return to Needs you made my next step obvious. I’d accept some scrolling for that, though I wanted more room to read."
     },
     {
       "participant": "P10",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I would choose A because its document-focused layout suited my careful reading and revision checks. B's board helped me follow progress, but I would rather give the material more space than keep the whole board visible while reading."
+      "reason": "I preferred having the task list beside a larger reading area. B’s status columns were useful, but they felt cramped alongside the open document. Careful reading matters more to me than seeing every status at once."
     },
     {
       "participant": "P11",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I would choose A because reading and checking the output matters more to me than seeing the whole board. Its larger content area and decision details alongside suited that, although I liked B’s visible status changes."
+      "reason": "I found the readable task list beside the work more comfortable for checking a draft carefully. B’s moving cards helped show progress, but I care more about reading the content without losing my place."
     },
     {
       "participant": "P12",
-      "value": "Design A",
-      "reason": "I prefer the list beside the larger review area. With summaries turned on, I could see why work needed me and concentrate on the decision. B’s overall board was useful, but it became cramped when my draft was open. I tried different work in each, so this is mainly a layout preference."
+      "question_id": "x_preference",
+      "value": "Design B",
+      "reason": "I would choose B because the board helped me see where my attention was needed and what had moved on after my decision. That matters when I am following several exceptions. I would want more room for reading documents, though."
     },
     {
       "participant": "P13",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I preferred having more space to inspect the writing while keeping the decision beside it. B’s board helped me follow the revision, but careful reading matters more for the guide I want to create."
+      "reason": "I’d choose A for the roomier task details. B’s status columns were helpful, but keeping the board visible cramped the document. Reading and checking drafts matters more to me than seeing every status while I review."
     },
     {
       "participant": "P14",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I’d choose A for its roomier review layout. My main work is reading and checking drafts, so that mattered more than B’s board overview. This is a layout preference, not evidence that A handles lessons better."
+      "reason": "I would choose A because careful reading matters more to me than keeping the whole board visible. Its wider document area and decision panel suited that better. I liked B’s visible status changes, but would accept switching views to give the material more room."
     },
     {
       "participant": "P15",
-      "value": "No meaningful preference",
-      "reason": "Both gave me a clear stopping point: a simulated receipt in A and a clearly labelled local draft in B. I liked B’s status headings and A’s focused review, but I haven’t established keyboard and screen-reader usability in either, which matters more to me than the layout."
+      "question_id": "x_preference",
+      "value": "Design A",
+      "reason": "I’d lean toward A because its wider reading area suited checking a message carefully before sharing. B’s status columns were helpful, but I’d rather give more space to the content I need to review. I haven’t established full screen-reader access in either design."
     },
     {
       "participant": "P16",
-      "value": "No meaningful preference",
-      "reason": "A suited the detailed update review, and B’s board was useful for seeing status. I only saved a draft in B, so I do not have a reason to choose one for the full planning review."
+      "question_id": "x_preference",
+      "value": "Design B",
+      "reason": "My main aim was to see what needed my attention without reconstructing conversations. The status columns and the research card moving after my decision helped with that. I would accept some scrolling for this overview, though I would want more reading space for a detailed report."
     },
     {
       "participant": "P17",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I prefer its roomier reading area with the task list and decision controls alongside it. Careful document review matters more to me than seeing every status column at once. B’s board was useful, but felt cramped with details open."
+      "reason": "I’d choose A for the reading space and straightforward review layout. Checking documentation against its goal matters more to me than seeing every task in columns. I tried different work in each, so this is a layout preference, not a judgment that A handles sending better."
     },
     {
       "participant": "P18",
+      "question_id": "x_preference",
       "value": "Design B",
-      "reason": "I’d choose B for the quick view of what needs me, what is progressing and what is handled. That suits my short work intervals, although I’d want more room to read the details. I’m choosing the layout, not assuming it would handle appointments better."
+      "reason": "I’d choose B because the status groups gave me a quick starting point without opening each task. That suits my short work intervals, although I’d want more room to read titles when task details are open."
     },
     {
       "participant": "P19",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I preferred its layout for concentrating on one piece of work and understanding what I was agreeing to. Scrolling to read the update was acceptable. B’s headings were helpful, but the narrowed cards beside the details felt less manageable. I did not try the same features in both."
+      "reason": "I would choose A for the wider reading area. B’s status headings were helpful, but its narrow details panel made checking the message more effort. I prefer following one item at a time."
     },
     {
       "participant": "P20",
+      "question_id": "x_preference",
       "value": "Design A",
-      "reason": "I preferred the room for reading an artifact while the decision controls stayed visible. B’s board was useful for locating work, but keeping it beside the details made the view cramped. Reviewing evidence matters more to me than keeping every status column visible."
+      "reason": "I’d choose A because its larger task view suited my focused review better. B’s columns helped me follow status changes, but reading the update required several scrolls through a small content area. I’d rather switch views for an overview than keep the board beside everything I’m reviewing."
     }
   ]
 }

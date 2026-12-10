@@ -1,7 +1,7 @@
 {
   "product": "Dayline",
-  "source": "Frozen, hash-verified study snapshot; not current checkout",
-  "redistributed": false,
+  "source": "Bundled, hash-verified prototype snapshot",
+  "redistributed": true,
   "license": "MIT",
   "commit_recorded": false,
   "versions": [
@@ -24,8 +24,8 @@
     "doc/PRD.md": "5ef5d0d1d82c6ea0073b251075ef7e5708c22e5736d6e079a756aef17d726389",
     "doc/PRD_CN.md": "e70f1110fcbd53cc0f0497c48814e758eb0e88cc2101725e6d86184006564d36",
     "index.html": "c68abaa911e8b428d3563dcbbcdeb222c3a4bb56dbd094d0aafad5a33302c3e4",
-    "package-lock.json": "cbca922769ce11463955e2dc229d29dc4113209189ff94ac11bd96272449afa8",
-    "package.json": "b583389625785f5fbf2256cc9de327ed6e5d1d7d8d2264abe22db43c2028acd2",
+    "package-lock.json": "cf90ebc0e1aba05c9213dfc5ae5520b089cd62d4ff25ca84136a23a2c37faa0e",
+    "package.json": "c89bf5923b2b3c7d30a756556dd7179c8800dcaa351227aeb05994662d3af9a7",
     "playwright.config.ts": "c153ba1ee46176b2cff18300dbfb0f4d703c06101cc262d00e928ccce9a7c411",
     "src/App.tsx": "7ff161096852cee1480c194659e43edd10312d4f8dd5ac6f5b88d883dcb4da87",
     "src/data.ts": "118732cad3352ae078a5fed4c4763049864e207c3fd38542ac272c0073ca8ecd",

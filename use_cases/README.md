@@ -24,10 +24,11 @@ names contain spaces and one contains `&`. Historical `case` identifiers inside
 saved publication manifests retain their original values; moving a case does
 not rewrite its evidence or its source hashes.
 
-The current samples use the V3 answer-stage policy: Sol at temperature 1 for the
-live comparison's new final interview and the full specification/screenshots study,
-and Terra at temperature 1 for the complete profile survey. The live sample retains
-all twenty original journey GIFs. The specification/screenshots case includes its source material;
+The current samples use the V3 answer-stage policy: a completed end-to-end
+20-Persona multi-turn harness run for the live comparison (with 20 freshly
+rendered journey GIFs and English native synthesis), Sol at temperature 1 for
+the full specification/screenshots study, and Terra at temperature 1 for the
+complete profile survey. The specification/screenshots case includes its source material;
 the survey includes the complete questionnaire and descriptive distributions.
 The live comparison retains its twenty-question protocol and one current native report.
 Each case remains configurable for a caller-authorized OpenAI-compatible endpoint

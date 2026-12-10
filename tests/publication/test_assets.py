@@ -61,16 +61,11 @@ def test_global_digital_pool_matches_approved_publication_and_coverage():
 
 def test_dayline_sample_is_complete_anonymized_and_hash_indexed():
     manifest = read_json(SAMPLE / "manifest.json")
-    assert manifest["source_study_run_id"] == "20261103T032218Z-4ac45e6b"
+    assert manifest["source_study_run_id"] == "20261210T102519Z-c5eda1bd"
     assert manifest["source_study_status"] == "completed"
-    assert manifest["source_analysis_run_id"] == "20261103T033653Z-4427957c"
+    assert manifest["source_analysis_run_id"] == "20261210T102519Z-c5eda1bd"
     assert manifest["source_analysis_status"] == "completed"
-    assert manifest["source_experience"]["run_id"] == "20261021T163805Z-89710f3f"
-    assert manifest["source_experience"]["status"] == "partial"
-    assert manifest["source_experience"]["new_interaction"] is False
-    assert manifest["model_configuration"]["upstream_model_id"] == "gpt-6.1-sol"
-    assert manifest["model_configuration"]["inference_parameters"]["temperature"] == 1
-    assert manifest["study_date"] == "2026-10-22"
+    assert manifest["study_date"] == "2026-12-10"
     assert manifest["same_episodes_and_responses"] and manifest["source_files_unchanged"]
     assert manifest["answers"] == 400 and manifest["analysis_answer_coverage"] == "400/400"
     assert manifest["valid_responses"] == 20
@@ -134,9 +129,9 @@ def test_dayline_preference_counts_and_every_journey_frame():
         feedback["counts"]
         == manifest["preference_counts"]
         == {
-            "Design A": 14,
-            "Design B": 4,
-            "No meaningful preference": 2,
+            "Design A": 12,
+            "Design B": 8,
+            "No meaningful preference": 0,
             "Insufficient experience": 0,
         }
     )
@@ -145,7 +140,7 @@ def test_dayline_preference_counts_and_every_journey_frame():
         {key: value for key, value in feedback["counts"].items() if value}
     )
     assert len(list((SAMPLE / "journeys").glob("*.gif"))) == 20
-    assert sum(row["steps"] for row in manifest["participants"]) == manifest["recorded_steps"] == 340
+    assert sum(row["steps"] for row in manifest["participants"]) == manifest["recorded_steps"] == 436
     for index, participant in enumerate(manifest["participants"], 1):
         assert participant["alias"] == f"P{index:02d}"
         assert len(participant["source_frames"]) == participant["steps"] == participant["frames"]
@@ -252,15 +247,12 @@ def test_public_sample_html_links_and_readme_images_resolve():
 
 
 def test_current_report_labels_merged_evidence_without_changing_research_counts():
-    manifest = read_json(SAMPLE / "manifest.json")
     report = (SAMPLE / "report.md").read_text("utf-8")
     labels = re.findall(
         r"(?m)^Evidence contributors: (\d+) from cited supporting answers; "
         r"(\d+) from cited counter answers\.",
         report,
     )
-    assert len(labels) == 10
+    assert len(labels) == 9
     assert "not votes on every claim" in report
     assert "Evidence: 3 supporting Personas" not in report
-    assert "Evidence contributors: 3 from cited supporting answers; 4 from cited counter answers" in report
-    assert manifest["publication"]["evidence_labels"]["numbers_and_saved_memberships_unchanged"]
