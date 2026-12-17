@@ -10,10 +10,9 @@
 
 **Accelerate research and decisions across the product lifecycle.**
 
-Genesia brings synthetic user perspectives into the questions that move a product forward:
-which needs to explore, which ideas to pursue, how a design works, and what to improve next.
-Its Python SDK and CLI connect **Persona Agents, product environments and research tasks**
-so teams can explore, learn and revisit decisions as their product evolves.
+Genesia is an open-source Python SDK and CLI for synthetic user research. Genesia's Persona Agents first try your product, whether a live web prototype, a spec with screenshots, or a screen recording, and then answer your interviews, surveys and design reviews. The report traces every finding back to the Persona Agents' original answers.
+
+Use it to decide which needs to explore, which ideas to pursue, how a design works, and what to improve next, and to run the same study again as the product changes.
 
 > Synthetic research complements, rather than replaces, research with real people.
 
@@ -23,21 +22,26 @@ https://github.com/user-attachments/assets/2c5914e7-b457-413d-8e0f-ae9f0bd88ea7
 
 ## Why Genesia?
 
-- **Accelerate More Than the Build.** AI agents speed up building, but discovering needs and validating ideas still take time. Genesia automates Persona sessions and analysis to accelerate research and decisions across the product lifecycle.
+- **Research that keeps up with the build.** AI agents speed up building, but finding needs and checking ideas still take time. Genesia runs the Persona sessions and the analysis for you.
 
-- **Personas That Experience Before They Answer.** Personas bring individual backgrounds, goals and preferences to their experience. The same Persona then answers from what it encountered, connecting feedback to its own journey.
+- **Personas use the product before they answer.** Each Persona has its own background, goals and preferences. It explores first, then answers from what it ran into, so its feedback follows its own journey.
 
-- **Turn What You Have into a Research Environment.** Build review environments from concepts, documents, screens and recordings, or let Personas interact directly with an isolated live prototype.
+- **Start from what you already have.** Concepts, documents, screenshots and recordings become a review environment, or Personas can operate an isolated live prototype directly.
 
-- **Turn Individual Feedback into Actionable Insights.** Use interviews, surveys and reviews to surface shared needs, differing perspectives and design tradeoffs. Trace findings and recommendations back to original answers and supporting evidence.
+- **Findings you can check.** Interviews, surveys and reviews show shared needs, differing views and design tradeoffs. Each finding and recommendation links to the original answers and evidence.
 
-- **Make Research Easier to Start and Reuse.** Compose studies from reusable Personas, environments and tasks. A public Persona pool, examples and your own model provider help individuals and small teams get started.
+- **Reusable studies with your own model.** A study is reusable Personas, an environment and a task. A public Persona pool, worked examples and any OpenAI-compatible model let individuals and small teams start quickly.
 
 Read more: [The ideas behind Genesia](docs/why-genesia.md).
 
 ## How It Works
 
 ![Genesia architecture: Persona Agents, environments, research methods and evidence-linked outputs](docs/figures/Genesia_architecture.svg)
+
+1. **Pick Personas.** Use the bundled fictional pool, your own authorized profiles, or generate a cohort for the study.
+2. **Give them something to experience.** A live prototype in Chromium, a spec with screenshots, a recording, or, before any UI exists, only their profiles for a survey.
+3. **Ask your questions.** The same Persona answers interviews, surveys or design reviews after its session.
+4. **Read the report.** Findings, differing views and recommendations, each linked to the answers behind it. Saved answers can be reanalyzed later without rerunning the sessions.
 
 See [Architecture and evidence](docs/architecture.md) for implementation details and research boundaries.
 
@@ -136,6 +140,20 @@ The survey, recording and live modes are alternatives, not required steps in a s
 The SDK and CLI share one runtime. Copilot Skills are optional guided workflows, not a requirement for using Genesia.
 Recordings support review of supplied evidence; they do not let a Persona operate the recorded application.
 Reports use English fixed interface text; the generated research prose can be English or Chinese.
+
+## FAQ
+
+**What is synthetic user research?**
+Asking AI Personas, each with its own profile, to try a product and answer research questions. Genesia uses it to form and check hypotheses early. It complements research with real people and does not replace it.
+
+**Can I use it before my product has a UI?**
+Yes. Run a profile-grounded survey with no product at all, or build a review environment from a spec and screenshots. See [Choose your workflow](#choose-your-workflow).
+
+**Which models does it work with?**
+Any OpenAI-compatible endpoint you configure. Live prototypes, screenshots and recordings need an image-capable model.
+
+**Where does my data go?**
+Genesia runs locally. Profiles, materials and screenshots are sent only to the model provider you configure, and only after you enable each permission in `task.yaml`. Saved runs stay in the directory you choose.
 
 ## Limits and Data Safety
 
