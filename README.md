@@ -6,76 +6,62 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](pyproject.toml)
 
-## Evidence-Grounded Synthetic User Research with Persona Agents
+## From What to Build to What Comes Next
 
-**Genesia** is an MIT-licensed, local-first Python SDK and CLI from Microsoft for synthetic user research across the product lifecycle. Reusable 10-dimension Persona Agents experience your product materials first, exploring live `localhost` or staging HTTP(S) web prototypes in Playwright Chromium or reviewing PRDs, PDF/DOCX specifications, UI wireframes and screenshots, authorized Figma exports, and MP4/AVI screen recordings before answering structured interviews, questionnaires, and design reviews.
+**Accelerate research and decisions across the product lifecycle.**
 
-Every synthesized finding, minority counterpoint, and recommendation cites raw participant answers, interaction timelines, and SHA-256 verified evidence (`genesia verify`) using your own OpenAI-compatible model endpoint. Genesia runs locally with no Microsoft telemetry, requires no cloud research account, and includes seven `SKILL.md` workflows for GitHub Copilot, Claude Code, Codex, and Cursor.
+Genesia is an open-source Python SDK and CLI for synthetic user research. Genesia's Persona Agents first try your product, whether a live web prototype, a spec with screenshots, or a screen recording, and then answer your interviews, surveys and design reviews. The report traces every finding back to the Persona Agents' original answers.
 
-> Synthetic user research helps product, design, and engineering teams explore user needs, spot usability friction, and compare options early; it complements research with human participants.
+Use it to decide which needs to explore, which ideas to pursue, how a design works, and what to improve next, and to run the same study again as the product changes.
 
-[Quick start](#quick-start) · [See an example](#see-an-example) · [How Genesia compares](#when-to-choose-genesia) · [Workflow guides](#choose-your-workflow) · [FAQ](#frequently-asked-questions)
+> Synthetic research complements, rather than replaces, research with real people.
+
+[Quick start](#quick-start) · [See an example](#see-an-example) · [Workflow guides](#choose-your-workflow)
 
 https://github.com/user-attachments/assets/2c5914e7-b457-413d-8e0f-ae9f0bd88ea7
 
 ## Why Genesia?
 
-- **Experience-first research gate.** During prototype exploration or material review, Genesia withholds research questions so each Persona Agent acts from its 10-dimension profile, goals, and preferences instead of treating questions as a checklist. The same stateful Persona session then answers post-experience interviews, surveys, design reviews, or task-outcome reviews.
+- **Research that keeps up with the build.** AI agents speed up building, but finding needs and checking ideas still take time. Genesia runs the Persona sessions and the analysis for you.
 
-- **Four research modes across the product lifecycle.** Using the same reusable JSON or TSV Persona cohort across stages, run standalone **profile-grounded surveys** (`survey`) with single-choice, multiple-choice, Likert, open-text, and conditional `ask_if` questions before a UI exists; compile **specs, UI screenshots, Figma nodes, and MP4/AVI screen recordings** (`auto`, plus `walkthrough` for fixed single-path recordings) into Context, inspectable UI Cards, or source-quoted state graphs; or run autonomous multi-turn **live web prototype sessions and staged A/B comparisons** (`live`) in Playwright Chromium.
+- **Personas use the product before they answer.** Each Persona has its own background, goals and preferences. It explores first, then answers from what it ran into, so its feedback follows its own journey.
 
-- **Traceable, hash-verified evidence provenance.** Synthesized findings, minority counterpoints, and decision-prioritized actions cite validated participant answers (`research_result.json`), interaction episodes (`episodes/`), clean screenshots, and content-addressed SHA-256 manifests (`genesia verify`). Runs export matching Markdown (`report.md`) and offline HTML (`report.html`) reports with full raw-answer appendices.
+- **Start from what you already have.** Concepts, documents, screenshots and recordings become a review environment, or Personas can operate an isolated live prototype directly.
 
-- **Local-first execution with Bring Your Own Model (BYOM).** Runs locally on Python 3.11+ as a self-hosted alternative to cloud synthetic-user SaaS, connecting to any OpenAI-compatible vision or text endpoint (OpenAI, Azure OpenAI, OpenRouter, or local Ollama/vLLM model gateways). Supports separate routing for `model`, `action_model`, and `analysis_model`, requires no vendor account login, includes no Microsoft telemetry, and keeps data-sending permissions disabled until explicitly authorized.
+- **Findings you can check.** Interviews, surveys and reviews show shared needs, differing views and design tradeoffs. Each finding and recommendation links to the original answers and evidence.
 
-- **Reusable cohorts and AI coding agent Skills.** Start with the bundled 100-profile fictional pool (`global-digital-100`), load authorized JSON or TSV user profiles, or generate auditable cohorts (`genesia personas`) through a confirmed Cohort Plan, semantic risk review, and human approval. Seven repository `SKILL.md` workflows (`.github/skills/`) guide end-to-end studies in GitHub Copilot, Claude Code, Codex, Cursor, and compatible AI coding agents.
+- **Reusable studies with your own model.** A study is reusable Personas, an environment and a task. A public Persona pool, worked examples and any OpenAI-compatible model let individuals and small teams start quickly.
 
 Read more: [The ideas behind Genesia](docs/why-genesia.md).
-
-## When to Choose Genesia
-
-Genesia connects customer discovery, early concept and mockup review, and unmoderated prototype usability testing in one self-hosted Python runtime, complementing specialized open-source libraries and commercial UX platforms:
-
-| Category and examples | Typical focus | How Genesia differs or complements |
-|---|---|---|
-| Conversational persona simulators (such as Microsoft TinyTroupe or Generative Agents) | Multi-agent dialogue, synthetic focus groups, and ad or proposal discussions in simulated text worlds | Runs stateful, individual Persona journeys on live Playwright web UIs, compiled specs/Figma/videos, and structured surveys with per-participant SHA-256 evidence |
-| Synthetic survey and experiment DSLs (such as Expected Parrot EDSL) | Parameterized LLM questionnaires, conjoint or vignette experiments, and batch data labeling | Covers conditional `ask_if` Likert, choice, and open-text surveys with deterministic segment counts while reusing the same cohort across live prototypes, recordings, and specs with no cloud login |
-| Simulated web usability runners (such as UXAgent) | Single-URL Playwright persona batch runs with post-session usability questionnaires | Adds staged Version A/B live prototype comparisons, withheld-question exploration gates, Set-of-Mark plus clean screenshots, pre-code spec/Figma/MP4 compilation, and minority-counterpoint synthesis |
-| Cloud-backed coding-agent research Skills | Interview and survey plugins for Claude Code, Codex, Cursor, or Copilot that execute studies on a hosted SaaS | Ships seven offline-capable `SKILL.md` workflows over the local `genesia` CLI and SDK so `localhost` prototypes, screenshots, and user profiles stay on your machine |
-| Browser automation and MCP tools (such as Browser Use or Playwright MCP) | Single-instruction DOM/vision task execution, web scraping, and functional E2E QA | Evaluates subjective usability friction, think-aloud style journey reasoning, feature discoverability, and A/B preference tradeoffs across diverse 10-dimension Persona cohorts |
-| Hosted synthetic-user and digital-twin SaaS (such as Synthetic Users) | Managed cloud respondent panels, synthetic consumer digital twins, and hosted prototype walkthroughs | MIT-licensed, self-hosted Python package with Bring Your Own Model (`base_url` / `api_key_env`), zero Microsoft telemetry, and explicit per-task data permissions |
-| Human usability platforms and UX repositories (such as Maze, UserTesting, Outset, Qualtrics, or Dovetail) | Unmoderated human prototype tests, AI-moderated customer interviews, and post-call transcript repositories | Forms early pre-recruitment hypotheses on concepts, wireframes, specs, and local prototypes before human studies, and re-analyzes saved answers locally (`genesia analyze`) |
 
 ## How It Works
 
 ![Genesia architecture: Persona Agents, environments, research methods and evidence-linked outputs](docs/figures/Genesia_architecture.svg)
 
-1. **Validate task and cohort (`preflight` / `doctor`).** Checks `task.yaml` contracts, JSON/TSV Persona cohorts, explicit permission flags, token/call budgets, and optional model-catalog or prototype URL reachability without invoking inference.
-2. **Prepare or connect the environment (`prepare` / `live`).** Attaches Playwright Chromium to an isolated HTTP(S) prototype using dual-track Set-of-Mark visual grounding and clean evidence capture, or compiles documents, PDF/DOCX specs, UI screenshots, Figma nodes, and MP4/AVI recordings into Context, UI Cards, or a source-cited state graph.
-3. **Run Persona experience and post-experience research (`run`).** Executes bounded multi-turn exploration per Persona with prompt-cache-friendly immutable prefixes, then continues the same Persona session into interviews (with optional bounded follow-ups), conditional surveys, design reviews, or task-outcome reviews.
-4. **Verify, synthesize, and re-analyze (`verify` / `analyze` / `report`).** Validates SHA-256 artifact integrity, computes deterministic question and segment distributions, renders English or Chinese (`en` / `zh-CN`) insight reports, and supports re-analyzing saved answers with repeatable `--focus` topics without rerunning browser sessions.
+1. **Pick Personas.** Use the bundled fictional pool, your own authorized profiles, or generate a cohort for the study.
+2. **Give them something to experience.** A live prototype in Chromium, a spec with screenshots, a recording, or, before any UI exists, only their profiles for a survey.
+3. **Ask your questions.** The same Persona answers interviews, surveys or design reviews after its session.
+4. **Read the report.** Findings, differing views and recommendations, each linked to the answers behind it. Saved answers can be reanalyzed later without rerunning the sessions.
 
 See [Architecture and evidence](docs/architecture.md) for implementation details and research boundaries.
 
 ## See an Example
 
-Genesia includes three published 20-Persona sample studies covering live prototypes, early specifications, and discovery surveys:
+The Dayline comparison shows one saved study: **20 synthetic Personas, 400 answers and 436 steps** across two prototype designs.
 
-- **Live Prototype A/B Comparison (Dayline):** **20 synthetic Personas, 400 answers, and 436 browser steps** across two live prototype variants (12 choosing Design A, 8 choosing Design B, with cited tradeoffs).
-  - [Read the English overview](use_cases/Live%20Prototype%20Comparison/sample/README.md) · [Watch one complete A-to-B journey](use_cases/Live%20Prototype%20Comparison/sample/journeys/p01-paired.gif).
-  - Read the native report: [Markdown report](use_cases/Live%20Prototype%20Comparison/sample/report.md) · [HTML report](use_cases/Live%20Prototype%20Comparison/sample/report.html) · [Standalone report](use_cases/Live%20Prototype%20Comparison/sample/standalone-report.html).
-  - [Run the complete A/B case locally](use_cases/Live%20Prototype%20Comparison/README.md#run-the-bundled-case): let Persona Agents operate the bundled prototype, answer the comparison questions, and generate a new insight report using your model.
-- **Specification & Screenshot Review:** [Completed 20-Persona sample](use_cases/Specification%20%26%20Screenshot%20Review/sample/README.md) compiling a Markdown specification and 11 UI screenshots into a structured review and interview environment ([runnable case](use_cases/Specification%20%26%20Screenshot%20Review/README.md)).
-- **Profile-Grounded Persona Survey:** [Completed 20-Persona sample](use_cases/Profile-Grounded%20Persona%20Survey/sample/README.md) evaluating task-delegation preferences with conditional survey branches and deterministic question distributions ([runnable case](use_cases/Profile-Grounded%20Persona%20Survey/README.md)).
+- [Read the English overview](use_cases/Live%20Prototype%20Comparison/sample/README.md).
+- [Watch one complete A-to-B journey](use_cases/Live%20Prototype%20Comparison/sample/journeys/p01-paired.gif).
+- Read the native report: [Markdown report](use_cases/Live%20Prototype%20Comparison/sample/report.md) · [HTML report](use_cases/Live%20Prototype%20Comparison/sample/report.html) · [Standalone report](use_cases/Live%20Prototype%20Comparison/sample/standalone-report.html).
+- [Run the complete A/B case locally](use_cases/Live%20Prototype%20Comparison/README.md#run-the-bundled-case): let Persona Agents operate the bundled prototype, answer the comparison questions, and generate a new insight report using your model.
 
 These are simulated sessions, not human-participant recordings. Open downloaded HTML reports locally; GitHub does not execute them.
 Study status and source details are documented in the [sample provenance](use_cases/Live%20Prototype%20Comparison/sample/README.md#study-provenance).
-The runnable live comparison includes the frozen prototype source. No separate Dayline checkout or hosted demo is required.
+The runnable case includes the frozen prototype source. No separate Dayline checkout or hosted demo is required.
 
 ## Quick Start
 
-This walkthrough runs **one Persona and one interview question** against a live `localhost` prototype (`environment.mode: live`) via the `genesia` CLI; for studies without a running prototype (standalone `survey` questionnaires, or `auto` compilation of PRDs, PDF/DOCX specs, UI screenshots, Figma nodes, and MP4/AVI recordings), see [Choose Your Workflow](#choose-your-workflow). Python callers can also import `load_task`, `preflight`, `prepare`, `run`, and `analyze` directly from `genesia`.
-You need Python 3.11+, an image-capable OpenAI-compatible model, an API key, and an isolated HTTP(S) prototype with disposable data (install `".[media]"` as well when compiling PDF, DOCX, or MP4/AVI inputs).
+This first run uses **one Persona and one interview question** against your own running prototype.
+You need Python 3.11+, an image-capable OpenAI-compatible model, an API key, and an isolated HTTP(S) prototype with disposable data.
 Windows with Chromium is the currently verified platform.
 
 ### 1. Install from this checkout
@@ -131,48 +117,43 @@ genesia doctor quickstart\task.yaml --network
 genesia run quickstart\task.yaml --open
 ```
 
-Proceed only when the checks pass. Open the generated report (`report.html` or `report.md`) for findings, limitations, original answers, and traceable evidence, and run `genesia verify` on saved run directories to validate SHA-256 artifact integrity.
-If the run is partial or failed, inspect its error diagnostics; only completed runs produce full study conclusions.
+Proceed only when the checks pass. Open the generated report for findings, limitations, original answers and traceable evidence.
+If the run is partial or failed, inspect its errors rather than treating it as a successful study.
 
 ## Choose Your Workflow
 
-Plan the study and select Personas first, then choose the research mode that matches your available product materials.
-The survey, spec/screenshot, recording, and live prototype modes are independent entry points.
+Plan the study and select Personas first, then choose a research mode and review the results.
+The survey, recording and live modes are alternatives, not required steps in a sequence.
 
 | Your goal | Start here |
 |---|---|
 | Define the research goal, scope and questions | [Study preparation](docs/user-research-preparation.md) |
-| Select an existing cohort or create one for your study | [Public Persona pool](data/personas/global-digital-100/README.md) · [Persona generation](docs/persona-generation.md) · [Persona generation Skill](.github/skills/genesia-persona-generation/SKILL.md) |
-| Collect profile-grounded questionnaire responses | [Persona survey guide](.github/skills/genesia-persona-survey/SKILL.md) · [Profile-grounded delegation survey](use_cases/Profile-Grounded%20Persona%20Survey/README.md) |
-| Build a research environment from a spec, screenshots, or Figma | [Material-based Dayline example](use_cases/Specification%20%26%20Screenshot%20Review/README.md) |
-| Review a fixed MP4/AVI recording or frame sequence | [Recorded prototype guide](.github/skills/genesia-recorded-prototype/SKILL.md) |
-| Let Personas operate a live web prototype | [Live prototype guide](.github/skills/genesia-live-prototype/SKILL.md) |
-| Compare Version A/B or multiple live prototype variants | [Live comparison Skill](.github/skills/genesia-live-comparison/SKILL.md) · [Comparison example](use_cases/Live%20Prototype%20Comparison/README.md) |
-| Re-analyze saved runs or write independent raw-answer reports | [Analysis and reports](docs/analysis-and-reports.md) · [Decision memo Skill](.github/skills/genesia-raw-answer-report/SKILL.md) · [Full research report Skill](.github/skills/genesia-raw-answer-research-report/SKILL.md) |
+| Select an existing cohort or create one for your study | [Public Persona pool](data/personas/global-digital-100/README.md) · [Persona generation](docs/persona-generation.md) |
+| Collect profile-grounded questionnaire responses | [Persona survey guide](.github/skills/genesia-persona-survey/SKILL.md) |
+| Review a fixed recording or frame sequence | [Recorded prototype guide](.github/skills/genesia-recorded-prototype/SKILL.md) |
+| Let Personas try a live prototype | [Live prototype guide](.github/skills/genesia-live-prototype/SKILL.md) |
+| Build a research environment from a spec and screenshots | [Material-based Dayline example](use_cases/Specification%20%26%20Screenshot%20Review/README.md) |
+| Explore needs and preferences before a product exists | [Profile-grounded delegation survey](use_cases/Profile-Grounded%20Persona%20Survey/README.md) |
+| Compare two or more live designs | [Comparison example](use_cases/Live%20Prototype%20Comparison/README.md) |
+| Inspect results or reanalyze saved answers | [Analysis and reports](docs/analysis-and-reports.md) |
 
-The Python SDK and `genesia` CLI share one deterministic runtime (`init`, `doctor`, `preflight`, `prepare`, `run`, `verify`, `report`, `analyze`, `personas`, `schema`). Copilot Skills are optional guided workflows built over the public CLI and SDK.
+The SDK and CLI share one runtime. Copilot Skills are optional guided workflows, not a requirement for using Genesia.
 Recordings support review of supplied evidence; they do not let a Persona operate the recorded application.
-Reports use English fixed interface text; the generated research prose can be English (`en`) or Chinese (`zh-CN`).
+Reports use English fixed interface text; the generated research prose can be English or Chinese.
 
-## Frequently Asked Questions
+## FAQ
 
-**Which LLM providers and models work with Genesia?**
-Genesia connects to any OpenAI-compatible API endpoint (`base_url` and `api_key_env`), including OpenAI, Azure OpenAI, OpenRouter, and local OpenAI-compatible model servers. Studies involving live web prototypes, UI screenshots, Figma exports, or video recordings require an image-capable vision model; profile-only surveys and text-only specs work with text models. Tasks can also split `model`, `action_model` (faster browser steps), and `analysis_model` (synthesis).
+**What is synthetic user research?**
+Asking AI Personas, each with its own profile, to try a product and answer research questions. Genesia uses it to form and check hypotheses early. It complements research with real people and does not replace it.
 
-**Can I run synthetic user research before writing frontend code?**
-Yes. Before any UI exists, `environment.mode: survey` runs profile-grounded questionnaires with conditional `ask_if` logic and descriptive segment statistics. Once you have early PRDs, PDF/DOCX specs, static screenshots, or authorized Figma nodes (`FIGMA_ACCESS_TOKEN` with `permissions.fetch_figma: true`), `environment.mode: auto` compiles them into Context, UI Cards, or a source-cited state graph for Persona review and interviews.
+**Can I use it before my product has a UI?**
+Yes. Run a profile-grounded survey with no product at all, or build a review environment from a spec and screenshots. See [Choose your workflow](#choose-your-workflow).
 
-**How does Genesia reduce hallucinated UX feedback?**
-Code enforces an experience-before-question gate so Personas cannot read interview or survey questions while exploring the product. Static and recorded state transitions require verbatim source quotations or increasing recording timestamps, `basis=automation` separates harness friction from product feedback, profile-only surveys mark unobserved UI claims as `not_observed`, and `genesia verify` checks SHA-256 hashes linking findings to participant answers and episode artifacts.
+**Which models does it work with?**
+Any OpenAI-compatible endpoint you configure. Live prototypes, screenshots and recordings need an image-capable model.
 
-**Does Genesia send data to Microsoft or store API keys in task files?**
-No. Genesia runs locally with no Microsoft usage-telemetry client, and `task.yaml` stores only the environment variable name (such as `OPENAI_API_KEY`). Newly created tasks keep `send_persona`, `send_materials`, `send_screenshots`, and `fetch_figma` disabled until you review and enable them.
-
-**Can I re-analyze saved answers with a new focus without rerunning browser sessions?**
-Yes. Run `genesia analyze RUN_DIR --focus "Your question" --language en` (or `zh-CN`) to verify existing evidence hashes and generate a new derived synthesis run from saved participant answers without opening new browser sessions or re-running Personas.
-
-**How does Genesia fit alongside TinyTroupe, EDSL, UXAgent, Browser Use, or SaaS platforms like Maze and Synthetic Users?**
-Multi-agent libraries like TinyTroupe simulate group dialogue, EDSL focuses on parameterized LLM surveys, UXAgent runs single-URL Playwright usability simulations, and Browser Use or Playwright MCP automate functional browser tasks. Commercial platforms such as Synthetic Users, Maze, UserTesting, Outset, Qualtrics, and Dovetail provide cloud-hosted synthetic panels, recruited human usability studies, AI-moderated interviews, or call repositories. Genesia serves teams needing an MIT-licensed, self-hosted Python toolkit where reusable Persona Agents independently experience PRDs, Figma/wireframe mockups, MP4 walkthroughs, or staged A/B `localhost` prototypes before answering interviews and surveys with SHA-256 verifiable evidence.
+**Where does my data go?**
+Genesia runs locally. Profiles, materials and screenshots are sent only to the model provider you configure, and only after you enable each permission in `task.yaml`. Saved runs stay in the directory you choose.
 
 ## Limits and Data Safety
 
